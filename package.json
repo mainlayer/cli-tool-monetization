@@ -15,7 +15,7 @@
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "@mainlayer/sdk": "^1.0.0",
+    "@mainlayer/sdk": "github:mainlayer/mainlayer-js",
     "commander": "^11.1.0"
   },
   "devDependencies": {
