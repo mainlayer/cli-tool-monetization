@@ -4,80 +4,130 @@
 [![npm version](https://badge.fury.io/js/my-tool.svg)](https://badge.fury.io/js/my-tool)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-A template for adding premium paid features to any Node.js CLI tool using [Mainlayer](https://mainlayer.fr).
+Add a **freemium tier** to any Node.js CLI tool using [Mainlayer](https://mainlayer.fr). Free users get full functionality; premium unlocks advanced features. No payment processing to build yourself.
 
 ## Features
 
-- Free tier: basic file analysis (line count, word count, character count)
-- Premium tier: deep analysis with complexity metrics, duplicate detection, and improvement suggestions
-- License validation with local caching (24h TTL)
-- Graceful degradation — network errors fall back to free tier
+| Feature | Free | Premium |
+|---------|:----:|:-------:|
+| Basic file analysis | ✓ | ✓ |
+| Complexity metrics | | ✓ |
+| Duplicate detection | | ✓ |
+| Improvement suggestions | | ✓ |
+| Local caching (no API calls) | ✓ | ✓ |
 
-## Installation
+## 5-Minute Setup
+
+### 1. Install globally
 
 ```bash
 npm install -g my-tool
 ```
 
-## Quick Start
+### 2. Use free features immediately (no license needed)
 
 ```bash
-# Free analysis — no license needed
 my-tool analyze ./src/index.ts
-
-# Check your license status
-my-tool license
-
-# Premium deep analysis
-export MAINLAYER_LICENSE_KEY=your_license_key
-my-tool deep-analyze ./src/index.ts
-
-# Or pass key inline
-my-tool deep-analyze ./src/index.ts --license-key your_license_key
+# Output: lines: 150, words: 1200, characters: 8500
 ```
 
-## Adding Mainlayer to Your Own CLI
+### 3. Get a Mainlayer license for premium features
 
-1. Install the SDK:
-   ```bash
-   npm install @mainlayer/sdk
-   ```
+Visit [mainlayer.fr](https://mainlayer.fr), sign up, create a resource, and get a license key.
 
-2. Copy `src/license.ts` into your project
+### 4. Unlock premium features
 
-3. Gate premium commands:
-   ```typescript
-   import { checkLicense } from "./license";
+```bash
+export MAINLAYER_LICENSE_KEY=ml_live_xxxxxxxxxxxxx
+my-tool deep-analyze ./src/index.ts
+```
 
-   const license = await checkLicense();
-   if (!license.valid) {
-     console.error("Premium feature requires a license. Get one at https://mainlayer.fr");
-     process.exit(1);
-   }
-   // ... premium feature code
-   ```
+Or pass inline:
+```bash
+my-tool deep-analyze ./src/index.ts --license-key ml_live_xxxxxxxxxxxxx
+```
 
-4. Create a resource on [mainlayer.fr](https://mainlayer.fr) and distribute license keys to paying customers.
+## Adding This Pattern to Your CLI
+
+### 1. Install dependency
+
+```bash
+npm install @mainlayer/sdk
+```
+
+### 2. Copy license check
+
+Copy `src/license.ts` to your project.
+
+### 3. Gate premium commands
+
+```typescript
+import { checkLicense } from "./license";
+
+const license = await checkLicense();
+if (!license.valid) {
+  console.error("Premium feature locked. Get a license at https://mainlayer.fr");
+  process.exit(1);
+}
+// ... run premium command ...
+```
+
+### 4. Distribute to customers
+
+When customers buy a license, they get a key. No manual credential management needed — Mainlayer handles everything.
+
+## How It Works
+
+Free features run without any license check. When a user runs a premium command:
+
+1. **Check cache** (`~/.my-tool-license`) — if valid, run immediately
+2. **No cache?** Call Mainlayer API to verify license key
+3. **API fails?** Fall back to free tier (graceful degradation)
+4. **Valid?** Cache result (24h TTL) and run premium feature
+
+Result: After first use, premium commands complete with **zero network latency**.
 
 ## Architecture
 
 ```
 src/
-├── index.ts          # CLI entry point (commander)
-├── license.ts        # License verification + local cache
+├── index.ts           # CLI entry point (commander)
+├── license.ts         # License check & 24h local cache
 └── commands/
-    ├── free.ts       # Free tier commands
-    └── premium.ts    # Premium commands with license gate
+    ├── free.ts        # Free commands (always available)
+    └── premium.ts     # Premium commands (license gated)
 ```
 
-## License Caching
-
-To avoid network latency on every command, verified licenses are cached in `~/.my-tool-license` for 24 hours. Clear the cache with:
+## Commands
 
 ```bash
-rm ~/.my-tool-license
+my-tool analyze <file>         # Free: basic metrics
+my-tool deep-analyze <file>    # Premium: detailed analysis
+my-tool license                # Show license status
+my-tool license clear          # Clear cache (forces API check)
 ```
 
-## Get a License
+## License Status
 
-Visit [mainlayer.fr](https://mainlayer.fr) to create an account and start selling premium access to your CLI tool.
+Check your license at any time:
+
+```bash
+my-tool license
+# Output:
+#   Status: valid
+#   Tier: premium
+#   Expires: 2026-12-31
+#   Cached: yes (refreshed in 23h)
+```
+
+## Cache Management
+
+Licenses are cached locally for 24 hours:
+
+```bash
+rm ~/.my-tool-license    # Clear cache, force API check next run
+```
+
+---
+
+**Ready to monetize?** Create a resource on [mainlayer.fr](https://mainlayer.fr) and share license keys with paying customers.
